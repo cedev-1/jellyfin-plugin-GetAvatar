@@ -98,6 +98,10 @@ It is possible that on already active sessions the button is not displayed on th
 
 Possible problem with custom Jellyfin themes. Open an [issue](https://github.com/cedev-1/jellyfin-plugin-GetAvatar/issues) if needed.
 
+## Credits
+
+GetAvatar was inspired by [BobHasNoSoul/jellyfin-avatars](https://github.com/BobHasNoSoul/jellyfin-avatars) and [kalibrado/jf-avatars](https://github.com/kalibrado/jf-avatars). The avatar packs in [jellyfin-avatars](https://github.com/cedev-1/jellyfin-avatars) credit the same projects.
+
 ## License
 
 [MIT](./LICENSE)
