@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Microsoft.Net.Http.Headers;
 
 namespace Jellyfin.Plugin.GetAvatar.Controllers
 {
@@ -141,8 +143,12 @@ namespace Jellyfin.Plugin.GetAvatar.Controllers
                     _ => "application/octet-stream"
                 };
 
-                var image = System.IO.File.OpenRead(avatarPath);
-                return File(image, contentType);
+                // The file behind an avatar ID never changes, so browsers and proxies can keep it.
+                var lastModified = new DateTimeOffset(System.IO.File.GetLastWriteTimeUtc(avatarPath), TimeSpan.Zero);
+                var fileLength = new FileInfo(avatarPath).Length;
+                var etag = new EntityTagHeaderValue("\"" + lastModified.ToUnixTimeSeconds().ToString("x", CultureInfo.InvariantCulture) + "-" + fileLength.ToString("x", CultureInfo.InvariantCulture) + "\"");
+                Response.Headers[HeaderNames.CacheControl] = "public, max-age=31536000, immutable";
+                return PhysicalFile(avatarPath, contentType, lastModified, etag);
             }
             catch (Exception ex)
             {
