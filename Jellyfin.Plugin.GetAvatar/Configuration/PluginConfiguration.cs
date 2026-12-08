@@ -16,6 +16,8 @@ namespace Jellyfin.Plugin.GetAvatar.Configuration
             AvailableAvatars = new List<AvatarInfo>();
             UserAvatars = new List<UserAvatarMapping>();
             EnableAssignOnUserCreation = true;
+            AutoAssignCategories = new List<string>();
+            AssignOnCreationCategories = new List<string>();
             // Albums stay on by default so the import keeps working for installs that enabled Immich before this option existed
             EnableImmichAlbums = true;
             ImmichUrl = string.Empty;
@@ -38,6 +40,17 @@ namespace Jellyfin.Plugin.GetAvatar.Configuration
         /// Gets or sets a value indicating whether new users without an avatar automatically receive a random one at startup.
         /// </summary>
         public bool EnableAutoAssign { get; set; }
+
+        /// <summary>
+        /// Gets or sets the categories the startup random avatar is picked from (also used by "Assign missing avatars now").
+        /// An empty list means every category. The empty string stands for the avatars without a category.
+        /// </summary>
+        public List<string> AutoAssignCategories { get; set; }
+
+        /// <summary>
+        /// Gets or sets the categories the random avatar of a newly created user is picked from. Same rules as <see cref="AutoAssignCategories"/>.
+        /// </summary>
+        public List<string> AssignOnCreationCategories { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether a newly created user immediately receives a random avatar.

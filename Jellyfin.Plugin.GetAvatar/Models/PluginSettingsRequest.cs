@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Jellyfin.Plugin.GetAvatar.Controllers
 {
     /// <summary>
@@ -9,6 +11,17 @@ namespace Jellyfin.Plugin.GetAvatar.Controllers
         /// Gets or sets a value indicating whether auto-assign is enabled.
         /// </summary>
         public bool EnableAutoAssign { get; set; }
+
+        /// <summary>
+        /// Gets or sets the categories the startup random avatar is picked from (empty = all, "" = no category).
+        /// Left unchanged when omitted, so clients that don't know this setting don't reset it.
+        /// </summary>
+        public List<string>? AutoAssignCategories { get; set; }
+
+        /// <summary>
+        /// Gets or sets the categories the random avatar of a newly created user is picked from. Left unchanged when omitted.
+        /// </summary>
+        public List<string>? AssignOnCreationCategories { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether a newly created user immediately receives a random avatar.

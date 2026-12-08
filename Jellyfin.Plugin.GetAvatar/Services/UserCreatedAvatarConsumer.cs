@@ -45,7 +45,7 @@ namespace Jellyfin.Plugin.GetAvatar.Services
             try
             {
                 var assigned = await _avatarService
-                    .AssignAvatarToUserIfMissingAsync(user.Id, force: true)
+                    .AssignAvatarToUserIfMissingAsync(user.Id, force: true, onUserCreation: true)
                     .ConfigureAwait(false);
 
                 if (assigned)

@@ -220,11 +220,63 @@ const getAvatarCss = `
     display: flex;
     align-items: center;
     gap: 0.75em;
-    margin-bottom: 0.75em;
+    margin-bottom: 1em;
 }
 .feature-toggle-label-text {
     font-size: 0.95em;
     font-weight: 500;
+}
+.category-picker {
+    margin: -0.7em 0 1.75em 0;
+    padding-left: 0.75em;
+    border-left: 2px solid rgba(255,255,255,0.15);
+    font-size: 0.85em;
+}
+.category-picker-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    user-select: none;
+    color: rgba(255,255,255,0.75);
+}
+.category-picker-summary::-webkit-details-marker { display: none; }
+.category-picker-summary::before {
+    content: "▶";
+    font-size: 0.6em;
+    transition: transform 0.15s;
+    display: inline-block;
+}
+.category-picker[open] .category-picker-summary::before {
+    transform: rotate(90deg);
+}
+.category-picker-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0.6em 0 0.5em 0;
+}
+.category-picker-hint {
+    opacity: 0.55;
+    font-size: 0.9em;
+}
+.category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    cursor: pointer;
+    user-select: none;
+}
+.category-chip:hover {
+    background: rgba(255,255,255,0.14);
+}
+.category-chip input {
+    margin: 0;
+    cursor: pointer;
 }
 .assign-missing-button {
     width: auto;
@@ -406,6 +458,24 @@ export default function (view) {
   const fileNameSpan = view.querySelector("#fileName");
   const enableAutoAssignSwitch = view.querySelector("#enableAutoAssign");
   const enableAssignOnCreationSwitch = view.querySelector("#enableAssignOnCreation");
+  // One category picker under each random-avatar switch, shown only while its switch is on
+  const categoryPickers = {
+    autoAssign: {
+      row: view.querySelector("#autoAssignCategoriesRow"),
+      container: view.querySelector("#autoAssignCategories"),
+      count: view.querySelector("#autoAssignCategoriesCount"),
+      switchEl: enableAutoAssignSwitch,
+      selected: [],
+    },
+    assignOnCreation: {
+      row: view.querySelector("#assignOnCreationCategoriesRow"),
+      container: view.querySelector("#assignOnCreationCategories"),
+      count: view.querySelector("#assignOnCreationCategoriesCount"),
+      switchEl: enableAssignOnCreationSwitch,
+      selected: [],
+    },
+  };
+  let knownCategories = [];
   const enableGravatarSwitch = view.querySelector("#enableGravatar");
   const assignMissingButton = view.querySelector("#assignMissingButton");
   const enableImmichSwitch = view.querySelector("#enableImmich");
@@ -453,6 +523,9 @@ export default function (view) {
       .then(function (settings) {
         enableAutoAssignSwitch.checked = settings.enableAutoAssign;
         enableAssignOnCreationSwitch.checked = settings.enableAssignOnUserCreation;
+        categoryPickers.autoAssign.selected = settings.autoAssignCategories || [];
+        categoryPickers.assignOnCreation.selected = settings.assignOnCreationCategories || [];
+        renderCategoryPickers();
         enableGravatarSwitch.checked = settings.enableGravatar;
         enableImmichSwitch.checked = settings.enableImmich;
         enableImmichAlbumsSwitch.checked = settings.enableImmichAlbums;
@@ -473,6 +546,8 @@ export default function (view) {
     const payload = {
       enableAutoAssign: enableAutoAssignSwitch.checked,
       enableAssignOnUserCreation: enableAssignOnCreationSwitch.checked,
+      autoAssignCategories: categoryPickers.autoAssign.selected,
+      assignOnCreationCategories: categoryPickers.assignOnCreation.selected,
       enableGravatar: enableGravatarSwitch.checked,
       enableImmich: enableImmichSwitch.checked,
       enableImmichAlbums: enableImmichAlbumsSwitch.checked,
@@ -537,6 +612,62 @@ export default function (view) {
     }
   }
 
+  function categoriesOf(avatars) {
+    const seen = {};
+    (avatars || []).forEach(function (avatar) {
+      seen[avatar.Category || avatar.category || ""] = true;
+    });
+    return Object.keys(seen);
+  }
+
+  // Shows the existing categories plus the ticked ones that no avatar uses anymore,
+  // so they can still be unticked. A picker is only shown while its switch is on.
+  function renderCategoryPickers() {
+    Object.keys(categoryPickers).forEach(function (key) {
+      const picker = categoryPickers[key];
+      picker.row.style.display = picker.switchEl.checked ? "" : "none";
+      picker.count.textContent = picker.selected.length > 0 ? "(" + picker.selected.length + " selected)" : "(all)";
+
+      const names = knownCategories.slice();
+      picker.selected.forEach(function (name) {
+        if (names.indexOf(name) === -1) {
+          names.push(name);
+        }
+      });
+      names.sort(function (a, b) {
+        if (a === "") return 1;
+        if (b === "") return -1;
+        return a.localeCompare(b);
+      });
+
+      if (names.length === 0) {
+        picker.container.innerHTML = '<span class="category-picker-hint">No category yet</span>';
+        return;
+      }
+
+      picker.container.innerHTML = names
+        .map(function (name) {
+          const checked = picker.selected.indexOf(name) !== -1 ? " checked" : "";
+          return (
+            '<label class="category-chip"><input type="checkbox" data-category="' +
+            escapeHtml(name) + '"' + checked + " /><span>" + escapeHtml(name || "Uncategorized") + "</span></label>"
+          );
+        })
+        .join("");
+    });
+  }
+
+  Object.keys(categoryPickers).forEach(function (key) {
+    const picker = categoryPickers[key];
+    picker.container.addEventListener("change", function () {
+      picker.selected = Array.prototype.map.call(
+        picker.container.querySelectorAll("input:checked"),
+        function (box) { return box.getAttribute("data-category"); }
+      );
+      saveSettings();
+    });
+  });
+
   function loadAvatars() {
     avatarListContainer.innerHTML =
       '<div class="loading-state"><p>Loading avatars...</p></div>';
@@ -548,6 +679,8 @@ export default function (view) {
       dataType: "json",
     })
       .then(function (avatars) {
+        knownCategories = categoriesOf(avatars);
+        renderCategoryPickers();
         renderAvatars(avatars);
       })
       .catch(function (error) {
@@ -877,8 +1010,14 @@ export default function (view) {
   }
 
   uploadButton.addEventListener("click", uploadAvatar);
-  enableAutoAssignSwitch.addEventListener("change", saveSettings);
-  enableAssignOnCreationSwitch.addEventListener("change", saveSettings);
+  enableAutoAssignSwitch.addEventListener("change", function () {
+    renderCategoryPickers();
+    saveSettings();
+  });
+  enableAssignOnCreationSwitch.addEventListener("change", function () {
+    renderCategoryPickers();
+    saveSettings();
+  });
   enableGravatarSwitch.addEventListener("change", saveSettings);
 
   if (assignMissingButton) {

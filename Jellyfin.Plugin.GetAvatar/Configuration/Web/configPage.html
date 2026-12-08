@@ -89,6 +89,11 @@
               This applies to all users without an avatar — existing avatar choices are never overwritten.
             </span></span>
           </div>
+          <details id="autoAssignCategoriesRow" class="category-picker" style="display:none;">
+            <summary class="category-picker-summary">Categories <span id="autoAssignCategoriesCount" class="category-picker-hint"></span></summary>
+            <div id="autoAssignCategories" class="category-picker-list"></div>
+            <div class="category-picker-hint">None ticked = every category</div>
+          </details>
           <div class="feature-toggle-row">
             <span class="feature-toggle-label-text">Assign an avatar when a user is created</span>
             <label class="switch">
@@ -101,6 +106,11 @@
               This is independent from the startup option above. Existing users are never modified.
             </span></span>
           </div>
+          <details id="assignOnCreationCategoriesRow" class="category-picker" style="display:none;">
+            <summary class="category-picker-summary">Categories <span id="assignOnCreationCategoriesCount" class="category-picker-hint"></span></summary>
+            <div id="assignOnCreationCategories" class="category-picker-list"></div>
+            <div class="category-picker-hint">None ticked = every category</div>
+          </details>
           <div class="feature-toggle-row">
             <span class="feature-toggle-label-text">Allow users to import their Gravatar</span>
             <label class="switch">

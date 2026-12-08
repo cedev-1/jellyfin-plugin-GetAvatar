@@ -639,13 +639,25 @@ namespace Jellyfin.Plugin.GetAvatar.Services
         /// <summary>
         /// Gets a random avatar from the available pool.
         /// </summary>
-        /// <returns>A random avatar info, or null if no avatars exist.</returns>
-        public AvatarInfo? GetRandomAvatar()
+        /// <param name="categories">The categories to pick from. Null or empty means every category.</param>
+        /// <returns>A random avatar info, or null if no avatar is available.</returns>
+        public AvatarInfo? GetRandomAvatar(IReadOnlyCollection<string>? categories = null)
         {
             var avatars = Plugin.Config.AvailableAvatars;
             if (avatars == null || avatars.Count == 0)
             {
                 return null;
+            }
+
+            if (categories != null && categories.Count > 0)
+            {
+                var allowed = new HashSet<string>(categories, StringComparer.OrdinalIgnoreCase);
+                avatars = avatars.Where(a => allowed.Contains(a.Category ?? string.Empty)).ToList();
+                if (avatars.Count == 0)
+                {
+                    _logger.LogWarning("No avatar in the categories selected for the random avatar, nothing was assigned");
+                    return null;
+                }
             }
 
             var index = new Random().Next(avatars.Count);
@@ -700,8 +712,9 @@ namespace Jellyfin.Plugin.GetAvatar.Services
         /// </summary>
         /// <param name="userId">The user ID.</param>
         /// <param name="force">When true, assigns even if <see cref="PluginConfiguration.EnableAutoAssign"/> is disabled.</param>
+        /// <param name="onUserCreation">True when the user was just created, so the categories of the creation setting are used instead of the startup ones.</param>
         /// <returns>True if an avatar was assigned.</returns>
-        public async Task<bool> AssignAvatarToUserIfMissingAsync(Guid userId, bool force = false)
+        public async Task<bool> AssignAvatarToUserIfMissingAsync(Guid userId, bool force = false, bool onUserCreation = false)
         {
             if (Plugin.Instance == null)
             {
@@ -737,7 +750,7 @@ namespace Jellyfin.Plugin.GetAvatar.Services
                 return false;
             }
 
-            var target = GetRandomAvatar();
+            var target = GetRandomAvatar(onUserCreation ? config.AssignOnCreationCategories : config.AutoAssignCategories);
             if (target == null)
             {
                 return false;

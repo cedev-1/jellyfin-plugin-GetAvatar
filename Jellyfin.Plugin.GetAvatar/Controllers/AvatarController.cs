@@ -581,6 +581,8 @@ namespace Jellyfin.Plugin.GetAvatar.Controllers
             return Ok(new
             {
                 enableAutoAssign = Plugin.Config.EnableAutoAssign,
+                autoAssignCategories = Plugin.Config.AutoAssignCategories ?? new List<string>(),
+                assignOnCreationCategories = Plugin.Config.AssignOnCreationCategories ?? new List<string>(),
                 enableAssignOnUserCreation = Plugin.Config.EnableAssignOnUserCreation,
                 enableGravatar = Plugin.Config.EnableGravatar,
                 enableImmich = Plugin.Config.EnableImmich,
@@ -614,6 +616,16 @@ namespace Jellyfin.Plugin.GetAvatar.Controllers
             var config = Plugin.Config;
             config.EnableAutoAssign = request.EnableAutoAssign;
             config.EnableAssignOnUserCreation = request.EnableAssignOnUserCreation;
+            if (request.AutoAssignCategories != null)
+            {
+                config.AutoAssignCategories = NormalizeCategories(request.AutoAssignCategories);
+            }
+
+            if (request.AssignOnCreationCategories != null)
+            {
+                config.AssignOnCreationCategories = NormalizeCategories(request.AssignOnCreationCategories);
+            }
+
             if (request.EnableGravatar.HasValue)
             {
                 config.EnableGravatar = request.EnableGravatar.Value;
@@ -887,6 +899,14 @@ namespace Jellyfin.Plugin.GetAvatar.Controllers
             {
                 return ImmichError(ex, "synchronize the Immich profile pictures");
             }
+        }
+
+        private static List<string> NormalizeCategories(IEnumerable<string> categories)
+        {
+            return categories
+                .Select(c => (c ?? string.Empty).Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         private IActionResult ImmichError(Exception ex, string action)
